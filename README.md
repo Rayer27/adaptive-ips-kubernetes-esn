@@ -84,11 +84,22 @@ cd phase5_engineering
 python esn_unified_system_call_training.py
 ```
 
-### 5. Run the IPS Daemon
+### 5. Download the Pre-Trained Model
+
+Download `esn_model.pkl` from the [Releases page](https://github.com/Meru143/adaptive-ips-kubernetes-esn/releases) and place it in the `phase6_inference_engine/` directory:
+
+```
+phase6_inference_engine/
+├── esn_model.pkl    <-- place here
+├── ips_daemon.py
+├── decider.py
+└── ...
+```
+
+### 6. Run the IPS Daemon
 
 ```bash
 cd phase6_inference_engine
-# Place esn_model.pkl in this directory
 python ips_daemon.py
 ```
 
@@ -99,7 +110,7 @@ The daemon will:
 - Automatically quarantine anomalous pods (NetworkPolicy + IP blacklist)
 - Skip infrastructure pods (Falco, Calico, CoreDNS, etc.)
 
-### 6. Test with a Victim Pod
+### 7. Test with a Victim Pod
 
 ```bash
 cd test_environment

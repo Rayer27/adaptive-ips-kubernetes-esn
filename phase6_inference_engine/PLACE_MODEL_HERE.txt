@@ -1,0 +1,5 @@
+Download esn_model.pkl from the GitHub Releases page and place it in this directory.
+
+  https://github.com/Meru143/adaptive-ips-kubernetes-esn/releases
+
+The file should be named exactly: esn_model.pkl
