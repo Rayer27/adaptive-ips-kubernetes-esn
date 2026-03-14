@@ -47,9 +47,11 @@ if not df.empty:
     print("\n--- ML Dataset Preview ---")
     print(df.head(10).to_string())
     
-    # Save it to a CSV file so we don't have to keep querying the DB while we write the ESN code
-    df.to_csv("raw_features.csv", index=False)
-    print("\nDataset successfully saved to raw_features.csv!")
+    # Save it to a CSV file relative to this script's directory
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    output_path = os.path.join(script_dir, "raw_features.csv")
+    df.to_csv(output_path, index=False)
+    print(f"\nDataset successfully saved to {output_path}!")
 else:
     print("No data found in the last hour. Run your hacker command in Kubernetes again!")
 

@@ -261,21 +261,9 @@ try:
             print("   --> AI Verdict: ANOMALY DETECTED!  Initiating Active Defense...")
 
             if quarantine_manager is not None:
-                test_pod = "suspicious-pod-123"
-                test_ns  = "default"
-                result = quarantine_manager.quarantine_pod(
-                    pod_name=test_pod,
-                    namespace=test_ns,
-                    model_prediction=1,
-                    anomaly_score=float(anomaly_prob),
-                )
-                if result.get('quarantined'):
-                    print(f"       DEFENSE SUCCESS : Pod '{test_pod}' isolated.")
-                    print(f"       Actions Taken   : {result.get('actions_taken')}")
-                    print(f"       Policy Created  : {result.get('policy_name')}")
-                else:
-                    print(f"       DEFENSE FAILED  : "
-                          f"{result.get('error', result.get('message'))}")
+                print(f"       [OFFLINE MODE] Would quarantine dummy pod "
+                      f"(anomaly_score={anomaly_prob:.4f}). "
+                      f"Skipping live Kubernetes NetworkPolicy injection.")
             else:
                 print(f"       [Simulated] Would quarantine pod "
                       f"(anomaly_score={anomaly_prob:.4f})")

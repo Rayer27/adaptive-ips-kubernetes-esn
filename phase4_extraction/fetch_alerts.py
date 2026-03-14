@@ -1,10 +1,12 @@
 import influxdb_client
 
+import os
+
 # 1. Define your connection parameters
-url = "http://localhost:8086"
-token = "super-secret-token"
-org = "ips-project"
-bucket = "falco"
+url = os.environ.get("INFLUX_URL", "http://localhost:8086")
+token = os.environ.get("INFLUX_TOKEN", "super-secret-token")
+org = os.environ.get("INFLUX_ORG", "ips-project")
+bucket = os.environ.get("INFLUX_BUCKET", "falco")
 
 # 2. Initialize the client
 print("Connecting to InfluxDB...")

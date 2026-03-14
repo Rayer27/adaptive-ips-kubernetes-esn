@@ -1,11 +1,15 @@
 import pandas as pd
 import numpy as np
 
+import os
+
 # 1. Load the raw data you extracted from InfluxDB
 try:
-    df = pd.read_csv("raw_features.csv")
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    input_path = os.path.join(os.path.dirname(script_dir), "phase4_extraction", "raw_features.csv")
+    df = pd.read_csv(input_path)
 except FileNotFoundError:
-    print("Error: Run build_dataset.py first to get raw_features.csv")
+    print(f"Error: Run build_dataset.py first. Could not find {input_path}")
     exit()
 
 print("Raw Data Loaded. Starting Feature Engineering...")
@@ -57,8 +61,8 @@ if esn_dataset:
     # Create columns: 0 to 9 for events, plus 'Label'
     columns = [str(i) for i in range(SEQUENCE_LENGTH)] + ['Label']
     esn_df = pd.DataFrame(esn_dataset, columns=columns)
-    
-    esn_df.to_csv("kubernetes_esn_training_data.csv", index=False, header=False)
+    output_path = os.path.join(script_dir, "kubernetes_esn_training_data.csv")
+    esn_df.to_csv(output_path, index=False, header=False)
     
     print("\nSUCCESS! Data transformed for ESN.")
     print(f"Generated {len(esn_df)} sequences of length {SEQUENCE_LENGTH}.")
