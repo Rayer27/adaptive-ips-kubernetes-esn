@@ -9,6 +9,10 @@ helm repo add falcosecurity https://falcosecurity.github.io/charts
 helm repo update
 
 echo.
+set /p INFLUX_TOKEN="Enter the InfluxDB Token (or press enter for default 'super-secret-token'): "
+if "%INFLUX_TOKEN%"=="" set INFLUX_TOKEN=super-secret-token
+
+echo.
 echo [2/3] Deploying Falco with eBPF driver + Falcosidekick...
 helm install falco falcosecurity/falco --namespace ips-security ^
   --set driver.kind=ebpf ^
@@ -16,7 +20,7 @@ helm install falco falcosecurity/falco --namespace ips-security ^
   --set "falcosidekick.config.influxdb.hostport=http://my-influxdb-influxdb2.ips-security.svc.cluster.local:80" ^
   --set falcosidekick.config.influxdb.bucket=falco ^
   --set falcosidekick.config.influxdb.org=ips-project ^
-  --set falcosidekick.config.influxdb.token=super-secret-token
+  --set "falcosidekick.config.influxdb.token=%INFLUX_TOKEN%"
 
 echo.
 echo [3/3] Applying RBAC permissions for quarantine actions...
