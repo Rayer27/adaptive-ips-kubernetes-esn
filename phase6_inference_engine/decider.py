@@ -15,6 +15,7 @@ from typing import Dict, List, Optional, Tuple
 from dataclasses import dataclass, asdict
 
 import ipaddress
+from ip_blacklist_manager import IPBlacklistManager
 
 # Configure logging
 logging.basicConfig(
@@ -90,6 +91,7 @@ class KubernetesQuarantineManager:
             self.v1 = client.CoreV1Api()
             self.networking_v1 = client.NetworkingV1Api()
             self.apps_v1 = client.AppsV1Api()
+            self.blacklist_manager = IPBlacklistManager()
             logger.info("Kubernetes client initialized successfully")
         except Exception as e:
             logger.error(f"Failed to initialize Kubernetes client: {e}")
@@ -167,41 +169,7 @@ class KubernetesQuarantineManager:
         Returns:
             True if IP is blacklisted, False otherwise
         """
-        try:
-            # Validate IP address
-            ipaddress.ip_address(ip)
-        except ValueError:
-            logger.error(f"Invalid IP address: {ip}")
-            return False
-        
-        # Check local blacklist file
-        blacklist_file = 'ip_blacklist.json'
-        if os.path.exists(blacklist_file):
-            with open(blacklist_file, 'r') as f:
-                blacklist = json.load(f)
-                if ip in blacklist.get('ips', []):
-                    logger.info(f"IP {ip} is already in blacklist")
-                    return True
-        
-        # Check Kubernetes NetworkPolicy for IP blocks
-        try:
-            policies = self.networking_v1.list_network_policy_for_all_namespaces()
-            for policy in policies.items:
-                if hasattr(policy.spec, 'ingress'):
-                    for ingress_rule in policy.spec.ingress or []:
-                        if hasattr(ingress_rule, 'from'):
-                            for source in ingress_rule.from_ or []:
-                                if hasattr(source, 'ip_block'):
-                                    if hasattr(source.ip_block, 'cidr'):
-                                        network = ipaddress.ip_network(source.ip_block.cidr, strict=False)
-                                        if ipaddress.ip_address(ip) in network:
-                                            logger.info(f"IP {ip} is blocked by NetworkPolicy {policy.metadata.name}")
-                                            return True
-        except Exception as e:
-            logger.warning(f"Error checking NetworkPolicy blacklist: {e}")
-        
-        logger.info(f"IP {ip} is not blacklisted")
-        return False
+        return self.blacklist_manager.is_ip_blacklisted(ip)
     
     def blacklist_ip(self, ip: str, reason: str = "Pod quarantine") -> bool:
         """
@@ -214,137 +182,10 @@ class KubernetesQuarantineManager:
         Returns:
             True if successful, False otherwise
         """
-        try:
-            # Validate IP
-            ip_obj = ipaddress.ip_address(ip)
-        except ValueError:
-            logger.error(f"Invalid IP address: {ip}")
-            return False
-        
-        # Update local blacklist
-        blacklist_file = 'ip_blacklist.json'
-        blacklist = {'ips': [], 'metadata': []}
-        
-        if os.path.exists(blacklist_file):
-            with open(blacklist_file, 'r') as f:
-                blacklist = json.load(f)
-        
-        if ip not in blacklist.get('ips', []):
-            blacklist.setdefault('ips', []).append(ip)
-            blacklist.setdefault('metadata', []).append({
-                'ip': ip,
-                'reason': reason,
-                'timestamp': datetime.now().isoformat(),
-                'action': 'blacklisted'
-            })
-            
-            with open(blacklist_file, 'w') as f:
-                json.dump(blacklist, f, indent=2)
-            
-            logger.info(f"IP {ip} added to blacklist: {reason}")
-        
-        # Generate firewall/iptables rules (for Linux systems)
-        self._generate_firewall_rules(ip, reason)
-        
-        # Generate cloud firewall rules (AWS, GCP, Azure examples)
-        self._generate_cloud_firewall_rules(ip, reason)
-        
-        return True
-    
-    def _generate_firewall_rules(self, ip: str, reason: str):
-        """Generate iptables rules for IP blacklisting"""
-        rules_file = 'iptables_rules.sh'
-        
-        rules = f"""#!/bin/bash
-# Auto-generated IP blacklist rules - {datetime.now().isoformat()}
-# IP: {ip}
-# Reason: {reason}
-
-# Block incoming traffic from {ip}
-iptables -A INPUT -s {ip} -j DROP
-iptables -A FORWARD -s {ip} -j DROP
-
-# Block outgoing traffic to {ip}
-iptables -A OUTPUT -d {ip} -j DROP
-
-# Log blocked attempts
-iptables -A INPUT -s {ip} -j LOG --log-prefix "BLOCKED-IP: " --log-level 4
-iptables -A OUTPUT -d {ip} -j LOG --log-prefix "BLOCKED-IP: " --log-level 4
-
-echo "Rules added for IP {ip}"
-"""
-        
-        with open(rules_file, 'a') as f:
-            f.write(rules)
-        
-        if os.name != 'nt':
-            os.chmod(rules_file, 0o755)
-        logger.info(f"Generated iptables rules for IP {ip} in {rules_file}")
-    
-    def _generate_cloud_firewall_rules(self, ip: str, reason: str):
-        """Generate cloud provider firewall rules"""
-        
-        # AWS Security Group Rules
-        aws_rules = f"""# AWS Security Group Rules - {datetime.now().isoformat()}
-# IP: {ip}
-# Reason: {reason}
-
-aws ec2 authorize-security-group-ingress \\
-    --group-id <YOUR-SECURITY-GROUP-ID> \\
-    --protocol -1 \\
-    --source-group <YOUR-SECURITY-GROUP-ID> \\
-    --description "Block IP {ip} - {reason}"
-
-# Or use AWS WAF Rule
-aws waf-regional create-ip-set \\
-    --name blacklist-{ip.replace('.', '-')} \\
-    --ip-descriptors "{{Type=IPV4,Value={ip}/32}}"
-
-aws waf-regional create-rule \\
-    --name block-ip-{ip.replace('.', '-')} \\
-    --metric-name BlockIP{ip.replace('.', '')} \\
-    --predicates Type=IPMatch,DataId=<IP-SET-ID>,Negated=false
-"""
-        
-        # GCP Firewall Rules
-        gcp_rules = f"""# GCP Firewall Rules - {datetime.now().isoformat()}
-# IP: {ip}
-# Reason: {reason}
-
-gcloud compute firewall-rules create block-ip-{ip.replace('.', '-')} \\
-    --direction=INGRESS \\
-    --priority=1000 \\
-    --network=<YOUR-NETWORK> \\
-    --action=DENY \\
-    --rules=all \\
-    --source-ranges={ip}/32 \\
-    --description="Block IP {ip} - {reason}"
-"""
-        
-        # Azure Network Security Group Rules
-        azure_rules = f"""# Azure NSG Rules - {datetime.now().isoformat()}
-# IP: {ip}
-# Reason: {reason}
-
-az network nsg rule create \\
-    --resource-group <YOUR-RESOURCE-GROUP> \\
-    --nsg-name <YOUR-NSG-NAME> \\
-    --name block-ip-{ip.replace('.', '-')} \\
-    --priority 1000 \\
-    --access Deny \\
-    --protocol '*' \\
-    --direction Inbound \\
-    --source-address-prefixes {ip} \\
-    --description "Block IP {ip} - {reason}"
-"""
-        
-        with open('cloud_firewall_rules.txt', 'a') as f:
-            f.write(f"\n{'='*80}\n")
-            f.write(f"AWS RULES:\n{aws_rules}\n")
-            f.write(f"\nGCP RULES:\n{gcp_rules}\n")
-            f.write(f"\nAZURE RULES:\n{azure_rules}\n")
-        
-        logger.info(f"Generated cloud firewall rules for IP {ip}")
+        if self.blacklist_manager.add_ip_to_blacklist(ip, reason):
+            self.blacklist_manager.secure_system(ip, reason)
+            return True
+        return False
     
     def get_pod_ip(self, pod_name: str, namespace: str) -> Optional[str]:
         """Fetch the IP address of a pod"""

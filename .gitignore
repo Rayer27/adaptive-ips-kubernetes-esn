@@ -31,8 +31,50 @@ venv/
 .idea/
 *.swp
 *.swo
+# Large model files (upload to GitHub Releases or Kaggle separately)
+*.pkl
+
+# Generated datasets
+*.csv
+
+# Runtime artifacts
+*.log
+*.json
+ip_blacklist.json
+quarantine_status.json
+cloud_firewall_rules.txt
+iptables_rules.sh
+
+# Generated network policies (example kept in repo)
+# phase6_inference_engine/network_policies/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
 
 # OS
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Agent files
+.agent/
+.agents/
+.claude/
+.gemini/
+
+# Data
+dataset/

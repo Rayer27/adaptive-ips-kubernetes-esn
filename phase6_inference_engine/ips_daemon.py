@@ -392,10 +392,12 @@ while True:
                     'events': [],
                     'namespace': namespace,
                     'pod_name': pod_name,
+                    'last_seen': time.time()
                 }
             else:
                 # Update pod_name if we now have a better (non-container-ID) value
                 buf_ref = container_buffers[container_key]
+                buf_ref['last_seen'] = time.time()
                 if pod_name != container_key and buf_ref['pod_name'] == container_key:
                     buf_ref['pod_name'] = pod_name
                     buf_ref['namespace'] = namespace
@@ -445,6 +447,16 @@ while True:
                               f"(score={prob:.4f})")
                 else:
                     print(f"[{ts}] Checked {buf['pod_name']}: NORMAL  (confidence={prob:.4f})")
+                    
+        # ---- 4. Cleanup stale buffers (Memory Leak Fix) ----
+        current_time = time.time()
+        stale_keys = []
+        for cid, buf in container_buffers.items():
+            if current_time - buf.get('last_seen', current_time) > 300: # 5 minutes TTL
+                stale_keys.append(cid)
+                
+        for cid in stale_keys:
+            del container_buffers[cid]
 
     except KeyboardInterrupt:
         print("\nDaemon stopped by user.")
