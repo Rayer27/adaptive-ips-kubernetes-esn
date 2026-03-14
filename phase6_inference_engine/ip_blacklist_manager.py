@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import List, Dict, Optional
 import ipaddress
 import logging
+from filelock import FileLock
 
 logger = logging.getLogger(__name__)
 
@@ -25,16 +26,20 @@ class IPBlacklistManager:
     
     def _load_blacklist(self) -> Dict:
         """Load blacklist from file"""
+        lock = FileLock(f"{self.blacklist_file}.lock")
         if os.path.exists(self.blacklist_file):
-            with open(self.blacklist_file, 'r') as f:
-                return json.load(f)
+            with lock:
+                with open(self.blacklist_file, 'r') as f:
+                    return json.load(f)
         return {'ips': [], 'metadata': []}
     
     def _save_blacklist(self):
         """Save blacklist to file"""
+        lock = FileLock(f"{self.blacklist_file}.lock")
         os.makedirs(os.path.dirname(self.blacklist_file) or '.', exist_ok=True)
-        with open(self.blacklist_file, 'w') as f:
-            json.dump(self.blacklist, f, indent=2)
+        with lock:
+            with open(self.blacklist_file, 'w') as f:
+                json.dump(self.blacklist, f, indent=2)
         logger.info(f"Blacklist saved to {self.blacklist_file}")
     
     def fetch_pod_ip(self, pod_name: str, namespace: str = 'default') -> Optional[str]:

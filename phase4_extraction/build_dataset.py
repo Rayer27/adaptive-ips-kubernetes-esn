@@ -1,11 +1,12 @@
 import influxdb_client
 import pandas as pd
+import os
 
 # 1. Connection settings
-url = "http://localhost:8086"
-token = "super-secret-token"
-org = "ips-project"
-bucket = "falco"
+url = os.environ.get("INFLUX_URL", "http://localhost:8086")
+token = os.environ.get("INFLUX_TOKEN", "super-secret-token")
+org = os.environ.get("INFLUX_ORG", "ips-project")
+bucket = os.environ.get("INFLUX_BUCKET", "falco")
 
 print("Connecting to InfluxDB...")
 client = influxdb_client.InfluxDBClient(url=url, token=token, org=org)

@@ -49,10 +49,10 @@ POLL_INTERVAL_SECONDS = 5
 SYNTHETIC_INTERVAL = 0.01          # 10 ms — matches training
 
 # InfluxDB
-INFLUX_URL   = "http://localhost:8086"
-INFLUX_TOKEN = "super-secret-token"
-INFLUX_ORG   = "ips-project"
-INFLUX_BUCKET = "falco"
+INFLUX_URL   = os.environ.get("INFLUX_URL", "http://localhost:8086")
+INFLUX_TOKEN = os.environ.get("INFLUX_TOKEN", "super-secret-token")
+INFLUX_ORG   = os.environ.get("INFLUX_ORG", "ips-project")
+INFLUX_BUCKET = os.environ.get("INFLUX_BUCKET", "falco")
 
 # Falco column names (as they appear after the pivot query)
 COL_TIME      = '_time'
@@ -462,6 +462,8 @@ while True:
         print("\nDaemon stopped by user.")
         break
     except Exception as e:
+        import traceback
         print(f"[{time.strftime('%H:%M:%S')}] Daemon error: {e}")
+        traceback.print_exc()
 
     time.sleep(POLL_INTERVAL_SECONDS)
