@@ -306,20 +306,21 @@ class KubernetesQuarantineManager:
     def label_pod_as_compromised(self, pod_name: str, namespace: str) -> bool:
         """Add security-status=compromised label to pod"""
         try:
-            pod = self.v1.read_namespaced_pod(name=pod_name, namespace=namespace)
-            
-            if pod.metadata.labels is None:
-                pod.metadata.labels = {}
-            
-            pod.metadata.labels['security-status'] = 'compromised'
-            pod.metadata.labels['quarantine-timestamp'] = datetime.now().strftime('%Y%m%dT%H%M%S')
-            
+            # Patch only the labels. Sending the whole Pod object back can fail or
+            # not persist, and the quarantine NetworkPolicy selects on this label.
+            patch = {
+                'metadata': {
+                    'labels': {
+                        'security-status': 'compromised',
+                        'quarantine-timestamp': datetime.now().strftime('%Y%m%dT%H%M%S'),
+                    }
+                }
+            }
             self.v1.patch_namespaced_pod(
                 name=pod_name,
                 namespace=namespace,
-                body=pod
+                body=patch
             )
-            
             logger.info(f"Labeled pod {pod_name} as compromised")
             return True
             
