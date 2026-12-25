@@ -1,52 +1,19 @@
-# Large model files (upload to GitHub Releases or Kaggle separately)
+# Large model files (published in GitHub Releases)
 *.pkl
 
 # Generated datasets
 *.csv
+dataset/
+output/
 
-# Runtime artifacts
+# Runtime artifacts written by the inference engine
 *.log
+*.lock
 *.json
-ip_blacklist.json
-quarantine_status.json
-cloud_firewall_rules.txt
+cloud_firewall_rules.*
+docker_network_rules.sh
 iptables_rules.sh
-
-# Generated network policies (example kept in repo)
-# phase6_inference_engine/network_policies/
-
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-dist/
-build/
-.eggs/
-*.egg
-venv/
-.venv/
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-# Large model files (upload to GitHub Releases or Kaggle separately)
-*.pkl
-
-# Generated datasets
-*.csv
-
-# Runtime artifacts
-*.log
-*.json
-ip_blacklist.json
-quarantine_status.json
-cloud_firewall_rules.txt
-iptables_rules.sh
-
-# Generated network policies (example kept in repo)
-# phase6_inference_engine/network_policies/
+phase6_inference_engine/network_policies/
 
 # Python
 __pycache__/
@@ -75,6 +42,3 @@ Desktop.ini
 .agents/
 .claude/
 .gemini/
-
-# Data
-dataset/

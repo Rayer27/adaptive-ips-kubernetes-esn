@@ -253,7 +253,6 @@ def main() -> None:
         filtered = filtered[filtered["security_status"].isin(status_filter)]
         st.dataframe(
             filtered[display_cols],
-            use_container_width=True,
             hide_index=True,
         )
 
